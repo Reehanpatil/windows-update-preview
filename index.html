@@ -2,159 +2,163 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <title>Working on updates</title>
+    <title>System Update</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
     <style>
       body {
         margin: 0;
-        background: #0078d7;
-        color: white;
         font-family: "Segoe UI", sans-serif;
-        display: flex;
+        text-align: center;
+        overflow: hidden;
+      }
+
+      /* Shared */
+      .screen {
+        display: none;
+        width: 100vw;
+        height: 100vh;
         justify-content: center;
         align-items: center;
-        height: 100vh;
-        text-align: center;
-        cursor: none;
+        flex-direction: column;
       }
 
-      .container {
-        max-width: 90%;
+      /* Update Screen */
+      #update {
+        background: #0078d7;
+        color: white;
+        display: flex;
       }
-
       .percent {
-        font-size: 80px;
+        font-size: 70px;
       }
-
       .text {
         font-size: 24px;
-        margin-top: 15px;
       }
 
-      .small {
-        margin-top: 25px;
-        font-size: 14px;
-        opacity: 0.8;
+      /* Boot Screen */
+      #boot {
+        background: black;
+        color: white;
       }
-
-      .dots::after {
-        content: "";
-        animation: dots 1.5s infinite;
+      .loader {
+        border: 5px solid #333;
+        border-top: 5px solid white;
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        animation: spin 1s linear infinite;
       }
-
-      @keyframes dots {
-        0% {
-          content: "";
-        }
-        33% {
-          content: ".";
-        }
-        66% {
-          content: "..";
-        }
+      @keyframes spin {
         100% {
-          content: "...";
+          transform: rotate(360deg);
         }
+      }
+
+      /* BSOD */
+      #bsod {
+        background: #0078d7;
+        color: white;
+        font-size: 20px;
+        padding: 20px;
+      }
+
+      /* Lock Screen */
+      #lock {
+        background: url("https://picsum.photos/1920/1080") center/cover;
+        color: white;
+      }
+      input {
+        padding: 10px;
+        font-size: 16px;
+        border-radius: 5px;
+        border: none;
+        text-align: center;
       }
     </style>
   </head>
 
   <body>
-    <div class="container">
+    <!-- UPDATE -->
+    <div id="update" class="screen">
       <div class="percent" id="percent">0%</div>
-      <div class="text" id="mainText">
-        Working on updates<span class="dots"></span>
-      </div>
-      <div class="small" id="subText">
-        Don't turn off your device. This will take a while.
-      </div>
+      <div class="text">Working on updates...</div>
+    </div>
+
+    <!-- BOOT -->
+    <div id="boot" class="screen">
+      <div class="loader"></div>
+      <div style="margin-top: 20px">Starting Windows...</div>
+    </div>
+
+    <!-- BSOD -->
+    <div id="bsod" class="screen">
+      <h2>Your PC ran into a problem 😵</h2>
+      <p>We're just collecting some error info...</p>
+    </div>
+
+    <!-- LOCK -->
+    <div id="lock" class="screen">
+      <h2>Enter Password</h2>
+      <input type="password" placeholder="Password" oninput="fakeCheck()" />
+      <p id="error"></p>
     </div>
 
     <script>
       let percent = 0;
-      let stage = 0;
 
-      const messages = [
-        "Working on updates",
-        "Installing updates",
-        "Restarting",
-        "Finalizing updates",
-      ];
+      // Start everything on click
+      document.body.onclick = () => {
+        document.documentElement.requestFullscreen();
+        startUpdate();
+      };
 
-      function updateProgress() {
+      // UPDATE
+      function startUpdate() {
+        show("update");
+        updateLoop();
+      }
+
+      function updateLoop() {
         if (percent < 100) {
-          percent += Math.random() * 2;
-          percent = Math.min(percent, 100);
-
+          percent += Math.random() * 3;
           document.getElementById("percent").innerText =
             Math.floor(percent) + "%";
-
-          // Stage change
-          if (percent > 25 && stage === 0) {
-            stage = 1;
-            changeText(messages[1]);
-          }
-          if (percent > 50 && stage === 1) {
-            stage = 2;
-            changeText(messages[2]);
-          }
-          if (percent > 75 && stage === 2) {
-            stage = 3;
-            changeText(messages[3]);
-          }
-
-          let delay = 80 + Math.random() * 200;
-          setTimeout(updateProgress, delay);
+          setTimeout(updateLoop, 100);
         } else {
-          finishScreen();
+          setTimeout(startBoot, 1000);
         }
       }
 
-      function changeText(msg) {
-        document.getElementById("mainText").innerHTML =
-          msg + '<span class="dots"></span>';
+      // BOOT
+      function startBoot() {
+        show("boot");
+        setTimeout(startBSOD, 4000);
       }
 
-      // Fake restart countdown
-      function finishScreen() {
-        let count = 5;
-        document.getElementById("percent").innerText = "100%";
-        changeText("Restarting");
-
-        let interval = setInterval(() => {
-          document.getElementById("subText").innerText =
-            "Restarting in " + count + " seconds...";
-          count--;
-
-          if (count < 0) {
-            clearInterval(interval);
-            document.getElementById("subText").innerText =
-              "Your device is ready 😄";
-          }
-        }, 1000);
+      // BSOD
+      function startBSOD() {
+        show("bsod");
+        setTimeout(startLock, 4000);
       }
 
-      // Start fullscreen + progress
-      document.addEventListener("click", start, { once: true });
-      document.addEventListener("touchstart", start, { once: true });
-
-      function start() {
-        if (document.documentElement.requestFullscreen) {
-          document.documentElement.requestFullscreen();
-        }
-        updateProgress();
+      // LOCK
+      function startLock() {
+        show("lock");
       }
 
-      // Disable right click
-      document.addEventListener("contextmenu", (e) => e.preventDefault());
+      // PASSWORD FAKE
+      function fakeCheck() {
+        document.getElementById("error").innerText = "Wrong password ❌";
+      }
 
-      // Block ESC (not perfect)
-      document.onkeydown = function (e) {
-        if (e.key === "Escape") {
-          e.preventDefault();
-        }
-      };
+      // Helper
+      function show(id) {
+        document
+          .querySelectorAll(".screen")
+          .forEach((s) => (s.style.display = "none"));
+        document.getElementById(id).style.display = "flex";
+      }
     </script>
   </body>
 </html>
